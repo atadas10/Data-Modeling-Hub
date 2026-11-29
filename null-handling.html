@@ -1,0 +1,426 @@
+---
+layout: page
+title: "Quick Byte: Handling NULLs in Data Models"
+permalink: /quick-bytes/handling-nulls/
+description: "A quick byte on handling NULLs in dimensional models and analytics: Unknown, Not provided and Not applicable are different things, and keeping them apart gives every data gap an owner."
+---
+<!--
+  Jekyll page. Save in the site root next to star-schema.html.
+  Change `layout:` to whatever your chapter pages use.
+  All styles are scoped under .nb so they will not leak into the site theme.
+  The content is plain HTML with no blank lines on purpose: Jekyll's markdown engine does not parse markdown inside HTML blocks.
+-->
+<style>
+.nb{--ink:#1c2635;--muted:#5b6678;--rule:#d9dee7;--navy:#1f3a5f;--navy-bg:#f1f4f9;--teal:#1d6f5f;--teal-bg:#eef6f3;--amber:#8a5a12;--amber-bg:#fdf6e7;--red:#9b2c2c;--red-bg:#fbefee;--na:#44546a;--na-bg:#eaeef4;--np:#5a3e8a;--np-bg:#f3eefa;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:880px;margin:0 auto;padding:2rem 1.25rem 3rem;background:#fff;color:var(--ink);font:17px/1.7 Georgia,"Times New Roman",serif}
+.nb *{box-sizing:border-box}
+.nb p{margin:.6rem 0}
+.nb-head{border-bottom:3px double var(--navy);padding-bottom:1.3rem;margin-bottom:1.6rem}
+.nb-eyebrow{font:700 .72rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--navy)}
+.nb h1{font:700 2.45rem/1.15 Georgia,"Times New Roman",serif;color:var(--navy);margin:.7rem 0 .6rem;letter-spacing:-.01em}
+.nb-dek{font-style:italic;color:var(--muted);font-size:1.12rem;margin:0}
+.nb-meta{font:.8rem var(--sans);color:var(--muted);margin-top:.9rem}
+.nb h2{font:700 1.5rem/1.3 Georgia,"Times New Roman",serif;color:var(--navy);margin:2.8rem 0 .5rem;padding-bottom:.35rem;border-bottom:1px solid var(--rule)}
+.nb h2 .n{font-family:var(--sans);font-size:.8rem;letter-spacing:.1em;color:var(--muted);margin-right:.6rem;font-weight:700}
+.nb h3{font:700 .95rem/1.3 var(--sans);color:var(--ink);margin:0 0 .3rem}
+.nb-lead{color:var(--muted)}
+.nb-grid{display:grid;gap:1rem;grid-template-columns:repeat(2,minmax(0,1fr));margin:1.1rem 0}
+.nb-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nb-card{border:1px solid var(--rule);border-top:3px solid var(--navy);border-radius:3px;padding:.9rem 1rem;background:#fff}
+.nb-card.warn,.nb-card.unk{border-top-color:#c98a22}
+.nb-card.good{border-top-color:var(--teal)}
+.nb-card.na{border-top-color:#6b7c93}
+.nb-card.np{border-top-color:#7a5bb0}
+.nb-card p{margin:.3rem 0 0;font:.9rem/1.55 var(--sans);color:var(--muted)}
+.nb-card p strong{color:var(--ink)}
+.nb-big{font:700 1.9rem/1.1 Georgia,serif;color:var(--navy);margin-bottom:.15rem}
+.nb-note{margin:1.2rem 0;padding:.85rem 1.05rem;border:1px solid var(--rule);border-left:4px solid var(--navy);border-radius:2px;background:var(--navy-bg);font:.92rem/1.6 var(--sans)}
+.nb-note.warn{border-left-color:#c98a22;background:var(--amber-bg)}
+.nb-note.good{border-left-color:var(--teal);background:var(--teal-bg)}
+.nb-note.bad{border-left-color:var(--red);background:var(--red-bg)}
+.nb-headline{margin:1.2rem 0;padding:1.1rem 1.3rem;border-left:5px solid var(--navy);background:var(--navy-bg);font:1.2rem/1.55 Georgia,serif;color:var(--navy)}
+.nb button{font:600 .88rem var(--sans);border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:4px;padding:.45rem .9rem;cursor:pointer;transition:background .15s,color .15s}
+.nb button:hover:not(:disabled){background:var(--navy-bg)}
+.nb button.active,.nb button[aria-selected="true"]{background:var(--navy);color:#fff}
+.nb button:disabled{opacity:.4;cursor:default}
+.nb button:focus-visible,.nb tr:focus-visible{outline:3px solid #8fb0e8;outline-offset:2px}
+.nb-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.nb-demo{border:1px solid var(--rule);border-radius:4px;padding:1rem;margin:1rem 0;background:#fff;font-family:var(--sans)}
+.nb-demo-top{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem}
+.nb-stats{display:flex;gap:.4rem;flex-wrap:wrap}
+.nb-chip{font-size:.78rem;border-radius:99px;padding:.2rem .7rem;border:1px solid var(--rule);background:#fff;color:var(--muted)}
+.nb-chip.k-unk{background:var(--amber-bg);color:var(--amber);border-color:#ecd9ae}
+.nb-chip.k-na{background:var(--na-bg);color:var(--na);border-color:#d3dae5}
+.nb-chip.k-np{background:var(--np-bg);color:var(--np);border-color:#ddd0f0}
+.nb-filter{display:flex;gap:.3rem}
+.nb-filter button{padding:.25rem .65rem;font-size:.78rem}
+.nb-scroll{overflow-x:auto}
+.nb table{width:100%;border-collapse:collapse;font:.9rem/1.4 var(--sans)}
+.nb th{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:.55rem .6rem;border-bottom:2px solid var(--navy);white-space:nowrap}
+.nb td{padding:.65rem .6rem;border-bottom:1px solid var(--rule)}
+.nb .num{text-align:right;font-variant-numeric:tabular-nums}
+.nb-flow tbody tr{cursor:pointer;border-left:4px solid transparent;transition:background .15s}
+.nb-flow tbody tr:hover,.nb-flow tbody tr.sel{background:var(--navy-bg)}
+.nb-flow tbody tr[data-kind="unk"]{border-left-color:#c98a22}
+.nb-flow tbody tr[data-kind="na"]{border-left-color:#6b7c93}
+.nb-flow tbody tr[data-kind="np"]{border-left-color:#7a5bb0}
+.nb-flow tbody tr.hide{display:none}
+.nb-arrow{width:2rem;text-align:center;color:var(--muted)}
+.nb-tag{display:inline-block;border-radius:3px;padding:.1rem .5rem;font-weight:700;font-size:.82rem;white-space:nowrap;transition:transform .2s}
+.nb-tag.nb-null{background:var(--red-bg);color:var(--red)}
+.nb-tag.k-unk{background:var(--amber-bg);color:var(--amber)}
+.nb-tag.k-na{background:var(--na-bg);color:var(--na)}
+.nb-tag.k-np{background:var(--np-bg);color:var(--np)}
+.nb-tag.pop{transform:scale(1.12)}
+.nb-why{margin-top:.7rem;padding:.7rem .9rem;border-radius:3px;background:var(--navy-bg);font-size:.88rem;min-height:3.4rem}
+.nb-hint{margin:.5rem 0 0;font-size:.76rem;color:var(--muted)}
+.nb-schema{display:grid;grid-template-columns:1fr auto 1fr;gap:.9rem;align-items:center;margin:1.2rem 0;font-family:var(--sans)}
+.nb-entity{border:1px solid var(--navy);border-radius:3px;overflow:hidden;font-size:.85rem;background:#fff}
+.nb-entity strong{display:block;padding:.5rem .75rem;background:var(--navy);color:#fff;letter-spacing:.02em}
+.nb-entity.fact{border-color:var(--teal)}
+.nb-entity.fact strong{background:var(--teal)}
+.nb-entity div{padding:.35rem .75rem;border-top:1px solid var(--rule)}
+.nb-join{text-align:center;color:var(--muted);font-size:.78rem;line-height:1.5}
+.nb pre.nb-code{background:#f6f8fb;color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--navy);border-radius:2px;padding:1rem 1.1rem;overflow:auto;font:.82rem/1.65 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;margin:1.1rem 0}
+.nb pre.nb-code code{background:none;color:inherit;padding:0;font:inherit}
+.nb .k{color:var(--navy);font-weight:700}
+.nb .c{color:#7b8696;font-style:italic}
+.nb .s{color:var(--teal)}
+.nb-deck{border:1px solid var(--rule);border-radius:4px;background:#fff;margin:1.2rem 0;font-family:var(--sans)}
+.nb-deck-bar{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.7rem .9rem;border-bottom:1px solid var(--rule);background:var(--navy-bg)}
+.nb-tabs{display:flex;gap:.4rem;flex-wrap:wrap}
+.nb-nav{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--muted)}
+.nb-nav button{padding:.3rem .7rem}
+.nb-slide{padding:1.1rem}
+.nb-slide[hidden]{display:none}
+.nb-slide.in{animation:nbfade .25s ease}
+@keyframes nbfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.nb-report{border:1px solid var(--rule);border-radius:3px;box-shadow:0 2px 10px rgba(31,58,95,.07)}
+.nb-rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;padding:.9rem 1rem;border-bottom:2px solid var(--navy)}
+.nb-rtitle{font:700 1.05rem Georgia,serif;color:var(--navy)}
+.nb-rsub{font-size:.76rem;color:var(--muted);margin-top:.1rem}
+.nb-stamp{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:3px;padding:.25rem .55rem;white-space:nowrap}
+.nb-stamp.bad{background:var(--red-bg);color:var(--red);border:1px solid #efc9c6}
+.nb-stamp.ok{background:var(--teal-bg);color:var(--teal);border:1px solid #c9e3da}
+.nb-kpis{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--rule)}
+.nb-kpis div{padding:.7rem 1rem;border-right:1px solid var(--rule)}
+.nb-kpis div:last-child{border-right:0}
+.nb-kpis span{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.nb-kpis b{font:700 1.4rem Georgia,serif;color:var(--navy)}
+.nb-kpis b.bad{color:var(--red)}
+.nb-kpis b.amber{color:var(--amber)}
+.nb-rtable{margin:0}
+.nb-rtable tfoot td{font-weight:700;border-top:2px solid var(--navy);border-bottom:0;background:var(--navy-bg)}
+.nb-rtable tr.blank td:first-child{color:var(--muted);font-style:italic}
+.nb-rtable tr.unk td:first-child{color:var(--amber);font-weight:700}
+.nb-rtable tr.na td:first-child{color:var(--na);font-weight:700}
+.nb-rtable tr.np td:first-child{color:var(--np);font-weight:700}
+.nb-rtable .owner{font-size:.82rem;color:var(--ink)}
+.nb-rtable .owner.unclear{color:var(--red);font-style:italic}
+.nb-track{display:block;height:10px;background:#eef1f6;border-radius:2px;min-width:80px}
+.nb-bar{display:block;height:100%;background:var(--navy);border-radius:2px}
+.nb-bar.hatch{background:repeating-linear-gradient(45deg,#b9c0cc,#b9c0cc 4px,#e4e8ee 4px,#e4e8ee 8px)}
+.nb-bar.amber{background:#c98a22}
+.nb-bar.na{background:#6b7c93}
+.nb-bar.np{background:#7a5bb0}
+.nb-obs{margin:1rem 0 0;padding-left:1.2rem;font-size:.9rem;line-height:1.6}
+.nb-obs li{margin:.25rem 0}
+.nb-compare th:first-child,.nb-compare td:first-child{width:34%}
+.nb-compare td.bad{color:var(--red)}
+.nb-compare td.ok{color:var(--teal);font-weight:600}
+.nb-check label{display:block;font:.9rem/1.5 var(--sans);color:var(--muted);margin:.3rem 0;cursor:pointer}
+.nb-check input{margin-right:.45rem;accent-color:var(--navy)}
+.nb-foot{margin-top:2.6rem;padding-top:.9rem;border-top:1px solid var(--rule);font:.78rem var(--sans);color:var(--muted);text-align:center}
+@media(max-width:720px){.nb h1{font-size:1.9rem}.nb-grid,.nb-grid.three{grid-template-columns:1fr}.nb-schema{grid-template-columns:1fr}.nb-kpis{grid-template-columns:1fr}.nb-kpis div{border-right:0;border-bottom:1px solid var(--rule)}.nb-rtable th:nth-child(4),.nb-rtable td:nth-child(4){display:none}}
+@media(prefers-reduced-motion:reduce){.nb-slide.in{animation:none}.nb-tag{transition:none}}
+@media print{.nb-controls,.nb-filter,.nb-deck-bar,.nb-hint{display:none}.nb-slide[hidden]{display:block}}
+</style>
+<article class="nb">
+<header class="nb-head">
+<div class="nb-eyebrow">Data Modeling Hub &middot; Quick Byte</div>
+<h1>Handling NULLs in Data Models</h1>
+<p class="nb-dek">A NULL can mean three different things: unknown, not provided, or not applicable. Keep them apart, and every data gap gets an owner.</p>
+<div class="nb-meta">Dimensional modelling &middot; 7 min read</div>
+</header>
+<h2><span class="n">01</span>The problem</h2>
+<div class="nb-grid three">
+<div class="nb-card warn"><h3>Unclassified records</h3><p>Rows with missing dimension values vanish from category views or show up as a blank.</p></div>
+<div class="nb-card"><h3>Different report logic</h3><p>One report shows blank, another says "N/A", a third silently drops the rows.</p></div>
+<div class="nb-card good"><h3>Hard to reconcile</h3><p>Counts and totals stop matching, and nobody can say what the gap means.</p></div>
+</div>
+<h2><span class="n">02</span>Decide what the NULL means</h2>
+<p class="nb-lead">Same column, same NULL, different meanings. In this example the attribute is <strong>Industry</strong>, which makes sense for companies but not for individual customers. The meaning comes from rules on other columns, never from the NULL itself.</p>
+<div class="nb-grid three">
+<div class="nb-card na"><h3>Not applicable</h3><p>Retail (individual) customers. Industry does not apply to them.</p></div>
+<div class="nb-card np"><h3>Not provided</h3><p>Rows from the partner file. That feed has no Industry column, so it was never sent.</p></div>
+<div class="nb-card unk"><h3>Unknown</h3><p>Rows from the CRM, which does carry Industry, but the field is empty or blank.</p></div>
+</div>
+<p class="nb-lead">Click any row to see which rule applied. Then switch to the shortcut of turning every gap into "Unknown" and see what is lost.</p>
+<div class="nb-controls" role="group" aria-label="Choose standardisation approach">
+<button class="active" data-mode="rule">Rule-based (3 meanings)</button>
+<button data-mode="naive">Everything becomes Unknown</button>
+</div>
+<div class="nb-demo">
+<div class="nb-demo-top">
+<div class="nb-stats" id="nb-sum" aria-live="polite"><span class="nb-chip k-unk">Unknown &middot; 2</span><span class="nb-chip k-na">Not applicable &middot; 2</span><span class="nb-chip k-np">Not provided &middot; 1</span><span class="nb-chip">Kept &middot; 1</span></div>
+<div class="nb-filter" role="group" aria-label="Filter rows">
+<button class="active" data-filter="all">All</button>
+<button data-filter="changed">Changed</button>
+<button data-filter="kept">Unchanged</button>
+</div>
+</div>
+<div class="nb-scroll">
+<table class="nb-flow">
+<thead><tr><th>ID</th><th>Customer type</th><th>Source feed</th><th>Industry (raw)</th><th class="num">Sales</th><th aria-hidden="true"></th><th>Standardised</th></tr></thead>
+<tbody>
+<tr tabindex="0" data-kind="na" data-rule="Customer type is Retail (an individual), so Industry does not apply. The missing value is expected."><td>101</td><td>Retail</td><td>CRM</td><td><span class="nb-tag nb-null">NULL</span></td><td class="num">1,200</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td><span class="nb-tag k-na" data-out>Not applicable</span></td></tr>
+<tr tabindex="0" data-kind="unk" data-rule="Corporate customer from the CRM, which carries Industry, but the field is NULL. Nothing explains the gap, so it stays Unknown."><td>102</td><td>Corporate</td><td>CRM</td><td><span class="nb-tag nb-null">NULL</span></td><td class="num">800</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td><span class="nb-tag k-unk" data-out>Unknown</span></td></tr>
+<tr tabindex="0" data-kind="kept" data-rule="'Manufacturing' is a valid value, so it is preserved as is."><td>103</td><td>Corporate</td><td>CRM</td><td>Manufacturing</td><td class="num">2,500</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td>Manufacturing</td></tr>
+<tr tabindex="0" data-kind="np" data-rule="The source feed is the partner file, which has no Industry column. The value was never sent, so it is Not provided."><td>104</td><td>Corporate</td><td>Partner file</td><td><span class="nb-tag nb-null">NULL</span></td><td class="num">450</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td><span class="nb-tag k-np" data-out>Not provided</span></td></tr>
+<tr tabindex="0" data-kind="unk" data-rule="Small Business customer from the CRM, which carries Industry, but the field is an empty string. Treated like a NULL, so it is Unknown."><td>105</td><td>Small Business</td><td>CRM</td><td><span class="nb-tag nb-null">(blank)</span></td><td class="num">950</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td><span class="nb-tag k-unk" data-out>Unknown</span></td></tr>
+<tr tabindex="0" data-kind="na" data-rule="Customer type is Retail (an individual), so Industry does not apply. The missing value is expected."><td>106</td><td>Retail</td><td>CRM</td><td><span class="nb-tag nb-null">NULL</span></td><td class="num">600</td><td class="nb-arrow" aria-hidden="true">&rarr;</td><td><span class="nb-tag k-na" data-out>Not applicable</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="nb-why" id="nb-why" aria-live="polite"></div>
+<p class="nb-hint">Tip: click or tab to any row to see why it was kept or changed.</p>
+</div>
+<div class="nb-note" id="nb-treatment-note"><strong>Rule-based:</strong> the meaning is decided by rules on customer type and source feed. Retail customers have no industry (Not applicable), the partner file has no Industry column (Not provided), and anything else that is missing is Unknown.</div>
+<div class="nb-note warn"><strong>Agree the rules with data owners.</strong> "Unknown", "Not provided" and "Not applicable" are example classifications. Never infer meaning from a NULL alone.</div>
+<h2><span class="n">03</span>Model it with dimension members</h2>
+<p class="nb-lead">Keep the fact table's foreign key non-NULL, and add one special row per meaning to the dimension.</p>
+<div class="nb-schema" aria-label="Star schema example">
+<div class="nb-entity"><strong>DimIndustry</strong><div><b>IndustryKey</b> (PK)</div><div>IndustryName</div><div>0 = Unknown</div><div>-1 = Not applicable</div><div>-2 = Not provided</div></div>
+<div class="nb-join">IndustryKey<br>&mdash;&mdash;&#9654;<br>surrogate key join</div>
+<div class="nb-entity fact"><strong>FactSales</strong><div><b>SalesKey</b> (PK)</div><div>CustomerKey (FK)</div><div>IndustryKey (FK)</div><div>DateKey (FK)</div><div>SalesAmount</div></div>
+</div>
+<p class="nb-lead"><em>Keys such as 0, -1 and -2 are conventions, not standards. If Industry lives inside the customer dimension instead, use the same three labels as attribute values. Apply them consistently across pipelines.</em></p>
+<h2><span class="n">04</span>The SQL</h2>
+<p class="nb-lead">Order matters: keep real values first, then apply the rules in priority order.</p>
+<pre class="nb-code"><code><span class="c">-- 1) Standardise Industry using rules, not the NULL alone</span>
+<span class="c">--    (assumes stg_customer carries customer_type and source_system)</span>
+<span class="k">SELECT</span>
+    customer_id,
+    <span class="k">CASE</span>
+        <span class="k">WHEN</span> industry <span class="k">IS NOT NULL</span>
+         <span class="k">AND</span> <span class="k">TRIM</span>(industry) &lt;&gt; <span class="s">''</span>
+            <span class="k">THEN</span> <span class="k">TRIM</span>(industry)
+        <span class="k">WHEN</span> customer_type = <span class="s">'RETAIL'</span>
+            <span class="k">THEN</span> <span class="s">'NOT APPLICABLE'</span>
+        <span class="k">WHEN</span> source_system = <span class="s">'PARTNER_FILE'</span>
+            <span class="k">THEN</span> <span class="s">'NOT PROVIDED'</span>
+        <span class="k">ELSE</span> <span class="s">'UNKNOWN'</span>
+    <span class="k">END AS</span> industry_standardised
+<span class="k">FROM</span> stg_customer;
+<span class="c">-- 2) Fact load: resolve the label to its dimension key</span>
+<span class="k">SELECT</span>
+    s.sales_id,
+    <span class="k">COALESCE</span>(i.industry_key, 0) <span class="k">AS</span> industry_key,
+    s.sales_amount
+<span class="k">FROM</span> stg_sales s
+<span class="k">JOIN</span> stg_customer_std c
+  <span class="k">ON</span> c.customer_id = s.customer_id
+<span class="k">LEFT JOIN</span> dim_industry i
+  <span class="k">ON</span> i.industry_name = c.industry_standardised;</code></pre>
+<div class="nb-note warn"><strong>Don't blindly COALESCE measures to zero.</strong> A NULL measure can mean unknown, not collected or not applicable. Zero is a real value. Keep that distinction unless the business definition says otherwise.</div>
+<h2><span class="n">05</span>How it shows up in reports</h2>
+<p class="nb-lead">Same six customers, same query, two versions of the report. Flip between the slides to compare.</p>
+<div class="nb-deck" id="nb-deck">
+<div class="nb-deck-bar">
+<div class="nb-tabs" role="tablist" aria-label="Report versions">
+<button role="tab" id="nb-tab-0" aria-controls="nb-slide-0" aria-selected="true" data-slide="0">1 &middot; Without standardisation</button>
+<button role="tab" id="nb-tab-1" aria-controls="nb-slide-1" aria-selected="false" data-slide="1">2 &middot; With standardisation</button>
+</div>
+<div class="nb-nav"><button id="nb-prev" aria-label="Previous slide">&larr;</button><span id="nb-count">1 / 2</span><button id="nb-next" aria-label="Next slide">&rarr;</button></div>
+</div>
+<div class="nb-slide" id="nb-slide-0" role="tabpanel" aria-labelledby="nb-tab-0">
+<div class="nb-report">
+<div class="nb-rhead"><div><div class="nb-rtitle">Sales by Industry</div><div class="nb-rsub">Illustrative data &middot; 6 customers</div></div><span class="nb-stamp bad">Raw source values</span></div>
+<div class="nb-kpis"><div><span>Total sales</span><b>6,500</b></div><div><span>Labelled industries</span><b>1</b></div><div><span>Sales with no label</span><b class="bad">61.5%</b></div></div>
+<div class="nb-scroll">
+<table class="nb-rtable">
+<thead><tr><th>Industry</th><th class="num">Sales</th><th class="num">Share</th><th>Distribution</th><th>Owner</th></tr></thead>
+<tbody>
+<tr class="blank"><td>(blank)</td><td class="num">3,050</td><td class="num">46.9%</td><td><span class="nb-track"><span class="nb-bar hatch" style="width:100%"></span></span></td><td class="owner unclear">Unclear</td></tr>
+<tr><td>Manufacturing</td><td class="num">2,500</td><td class="num">38.5%</td><td><span class="nb-track"><span class="nb-bar" style="width:82%"></span></span></td><td class="owner">&mdash;</td></tr>
+<tr class="blank"><td>(blank)</td><td class="num">950</td><td class="num">14.6%</td><td><span class="nb-track"><span class="nb-bar hatch" style="width:31%"></span></span></td><td class="owner unclear">Unclear</td></tr>
+</tbody>
+<tfoot><tr><td>Total</td><td class="num">6,500</td><td class="num">100.0%</td><td></td><td></td></tr></tfoot>
+</table>
+</div>
+</div>
+<ul class="nb-obs">
+<li>4,000 of 6,500 in sales (61.5%) show no industry. Two blank rows look identical but are separate groups: a NULL group of four customers and an empty-string group of one.</li>
+<li>Nobody can tell whether a gap is a data defect, a field that does not apply, or a feed that never sent it, so nobody owns the fix.</li>
+<li>Some BI tools drop the NULL group entirely. The total then reads 3,450 instead of 6,500, and the gap cannot be explained.</li>
+</ul>
+<div class="nb-note bad"><strong>Result:</strong> the report is hard to trust, does not reconcile reliably to the source, and gives nobody a next step.</div>
+</div>
+<div class="nb-slide" id="nb-slide-1" role="tabpanel" aria-labelledby="nb-tab-1" hidden>
+<div class="nb-report">
+<div class="nb-rhead"><div><div class="nb-rtitle">Sales by Industry</div><div class="nb-rsub">Illustrative data &middot; 6 customers</div></div><span class="nb-stamp ok">Standardised</span></div>
+<div class="nb-kpis"><div><span>Total sales</span><b>6,500</b></div><div><span>Industry completeness</span><b class="amber">53.2%</b></div><div><span>Sales needing a fix</span><b>2,200</b></div></div>
+<div class="nb-scroll">
+<table class="nb-rtable">
+<thead><tr><th>Industry</th><th class="num">Sales</th><th class="num">Share</th><th>Distribution</th><th>Owner</th></tr></thead>
+<tbody>
+<tr><td>Manufacturing</td><td class="num">2,500</td><td class="num">38.5%</td><td><span class="nb-track"><span class="nb-bar" style="width:100%"></span></span></td><td class="owner">&mdash;</td></tr>
+<tr class="na"><td>Not applicable</td><td class="num">1,800</td><td class="num">27.7%</td><td><span class="nb-track"><span class="nb-bar na" style="width:72%"></span></span></td><td class="owner">None, by design</td></tr>
+<tr class="unk"><td>Unknown</td><td class="num">1,750</td><td class="num">26.9%</td><td><span class="nb-track"><span class="nb-bar amber" style="width:70%"></span></span></td><td class="owner">CRM data steward</td></tr>
+<tr class="np"><td>Not provided</td><td class="num">450</td><td class="num">6.9%</td><td><span class="nb-track"><span class="nb-bar np" style="width:18%"></span></span></td><td class="owner">Integration team</td></tr>
+</tbody>
+<tfoot><tr><td>Total</td><td class="num">6,500</td><td class="num">100.0%</td><td></td><td></td></tr></tfoot>
+</table>
+</div>
+</div>
+<ul class="nb-obs">
+<li>The same gap now splits into three categories, each with a clear meaning and a different owner.</li>
+<li>The total ties back to the source (6,500) and every record sits in exactly one row.</li>
+<li>Completeness is measured on applicable sales only: 2,500 of 4,700 (53.2%).</li>
+<li>Collapsing everything into Unknown would show 4,000 (61.5%) again, and nobody could tell which part needs a fix.</li>
+</ul>
+<div class="nb-note good"><strong>Result:</strong> the same data is now explainable, reconcilable and actionable.</div>
+</div>
+</div>
+<h2><span class="n">06</span>The business value</h2>
+<div class="nb-headline"><strong>Without standardisation, 61.5% of sales look blank and nobody can say why.</strong> With it, the same gap splits into three categories with different owners.</div>
+<div class="nb-grid three">
+<div class="nb-card unk"><div class="nb-big">1,750</div><h3>Unknown</h3><p><strong>The CRM data steward fixes it.</strong> The field exists in the CRM but is empty or blank.</p></div>
+<div class="nb-card np"><div class="nb-big">450</div><h3>Not provided</h3><p><strong>The integration team asks the partner to send the field.</strong> The source never supplied it.</p></div>
+<div class="nb-card na"><div class="nb-big">1,800</div><h3>Not applicable</h3><p><strong>Nobody needs to fix it.</strong> Leave it out of completeness metrics.</p></div>
+</div>
+<div class="nb-note good"><strong>An honest completeness number.</strong> Industry is about 53% complete: 2,500 of 4,700 applicable sales. Counting Not applicable against it would understate the position at 38.5%.</div>
+<div class="nb-scroll">
+<table class="nb-compare">
+<thead><tr><th>Measure</th><th>Without standardisation</th><th>With standardisation</th></tr></thead>
+<tbody>
+<tr><td>Sales that look blank or need attention</td><td class="bad">4,000 (61.5%)</td><td class="ok">2,200 (33.8%) need a fix</td></tr>
+<tr><td>Owner for each gap</td><td class="bad">None</td><td class="ok">Three, named</td></tr>
+<tr><td>Completeness metric</td><td class="bad">38.5%, misleading</td><td class="ok">53.2% of applicable sales</td></tr>
+<tr><td>Ties to the 6,500 source total</td><td class="bad">Not reliably</td><td class="ok">Always</td></tr>
+</tbody>
+</table>
+</div>
+<h2><span class="n">07</span>Checklist</h2>
+<div class="nb-grid three nb-check">
+<div class="nb-card"><h3>Staging</h3><label><input type="checkbox">Profile NULLs, blanks, invalid codes</label><label><input type="checkbox">Preserve raw source values</label><label><input type="checkbox">Capture source system and load metadata</label></div>
+<div class="nb-card"><h3>Modelling</h3><label><input type="checkbox">Agree the rule for each meaning</label><label><input type="checkbox">Create and document special members</label><label><input type="checkbox">Resolve fact keys consistently</label></div>
+<div class="nb-card"><h3>Quality and reporting</h3><label><input type="checkbox">Track each category separately</label><label><input type="checkbox">Exclude Not applicable from completeness</label><label><input type="checkbox">Assign a remediation owner per category</label></div>
+</div>
+</article>
+<script>
+(function () {
+  var LABEL = { unk: 'Unknown', na: 'Not applicable', np: 'Not provided' };
+  var NOTES = {
+    rule: '<strong>Rule-based:</strong> the meaning is decided by rules on customer type and source feed. Retail customers have no industry (Not applicable), the partner file has no Industry column (Not provided), and anything else that is missing is Unknown.',
+    naive: '<strong>Everything becomes Unknown:</strong> five different situations collapse into one label. The blanks are gone, but the report still cannot say who should fix what.'
+  };
+  var mode = 'rule';
+  var rows = document.querySelectorAll('.nb .nb-flow tbody tr');
+  var why = document.getElementById('nb-why');
+  var sum = document.getElementById('nb-sum');
+  var selected = null;
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function effective(kind) { return mode === 'rule' ? kind : 'unk'; }
+  function refreshWhy() {
+    if (!selected) { return; }
+    var kind = selected.getAttribute('data-kind');
+    var id = selected.cells[0].textContent;
+    var rule = esc(selected.getAttribute('data-rule'));
+    var msg = '<strong>Customer ' + id + ':</strong> ';
+    if (kind === 'kept' || mode === 'rule') {
+      msg += rule;
+    } else {
+      msg += 'the shortcut turns every NULL or blank into Unknown, so the reason is lost. Under the rules this row is <strong>' + LABEL[kind] + '</strong>: ' + rule;
+    }
+    why.innerHTML = msg;
+  }
+  function refreshSummary() {
+    var counts = { unk: 0, na: 0, np: 0, kept: 0 };
+    rows.forEach(function (r) {
+      var k = r.getAttribute('data-kind');
+      if (k === 'kept') { counts.kept += 1; } else { counts[effective(k)] += 1; }
+    });
+    var html = '';
+    ['unk', 'na', 'np'].forEach(function (k) {
+      if (counts[k] > 0) { html += '<span class="nb-chip k-' + k + '">' + LABEL[k] + ' &middot; ' + counts[k] + '</span>'; }
+    });
+    html += '<span class="nb-chip">Kept &middot; ' + counts.kept + '</span>';
+    sum.innerHTML = html;
+  }
+  function select(row) {
+    rows.forEach(function (r) { r.classList.remove('sel'); });
+    row.classList.add('sel');
+    selected = row;
+    refreshWhy();
+  }
+  rows.forEach(function (row) {
+    row.addEventListener('click', function () { select(row); });
+    row.addEventListener('focus', function () { select(row); });
+  });
+  if (rows.length) { select(rows[0]); }
+  var modeButtons = document.querySelectorAll('.nb [data-mode]');
+  modeButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      modeButtons.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      mode = btn.getAttribute('data-mode');
+      rows.forEach(function (r) {
+        var k = r.getAttribute('data-kind');
+        var tag = r.querySelector('[data-out]');
+        if (!tag) { return; }
+        var e = effective(k);
+        tag.className = 'nb-tag k-' + e + ' pop';
+        tag.textContent = LABEL[e];
+        setTimeout(function () { tag.classList.remove('pop'); }, 220);
+      });
+      document.getElementById('nb-treatment-note').innerHTML = NOTES[mode];
+      refreshSummary();
+      refreshWhy();
+    });
+  });
+  var filterButtons = document.querySelectorAll('.nb [data-filter]');
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      filterButtons.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var f = btn.getAttribute('data-filter');
+      rows.forEach(function (r) {
+        var changed = r.getAttribute('data-kind') !== 'kept';
+        var show = f === 'all' || (f === 'changed' && changed) || (f === 'kept' && !changed);
+        r.classList.toggle('hide', !show);
+      });
+    });
+  });
+  var tabs = document.querySelectorAll('.nb [data-slide]');
+  var slides = [document.getElementById('nb-slide-0'), document.getElementById('nb-slide-1')];
+  var prev = document.getElementById('nb-prev');
+  var next = document.getElementById('nb-next');
+  var count = document.getElementById('nb-count');
+  var idx = 0;
+  function show(i, focusTab) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, n) {
+      s.hidden = n !== idx;
+      s.classList.toggle('in', n === idx);
+    });
+    tabs.forEach(function (t, n) {
+      t.setAttribute('aria-selected', n === idx ? 'true' : 'false');
+      t.tabIndex = n === idx ? 0 : -1;
+    });
+    prev.disabled = idx === 0;
+    next.disabled = idx === slides.length - 1;
+    count.textContent = (idx + 1) + ' / ' + slides.length;
+    if (focusTab) { tabs[idx].focus(); }
+  }
+  tabs.forEach(function (t, n) {
+    t.addEventListener('click', function () { show(n, false); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { show(idx + 1, true); }
+      if (e.key === 'ArrowLeft') { show(idx - 1, true); }
+    });
+  });
+  prev.addEventListener('click', function () { show(idx - 1, false); });
+  next.addEventListener('click', function () { show(idx + 1, false); });
+  show(0, false);
+})();
+</script>
