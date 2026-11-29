@@ -1,5 +1,8 @@
 # Chapters
 
+## Quick Bytes
+- [Handling NULLs in Data Models](quick-bytes/handling-nulls/)
+
 ## Introduction
 - [Introduction to Data Modeling](introduction.md)
 
