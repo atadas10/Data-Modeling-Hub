@@ -140,8 +140,3 @@ Ready to dive into the world of data modeling? Check out the following chapters 
   3. [Snowflake Schema](snowflake-schema.md)
   4. [Data Vault 2.0](data-vault.md)
   5. [Schema Design Examples](Sample_Data_Models.md)
-
-
-
-
-> © 2024 [atanuconsulting.in](https://www.atanuconsulting.in "Atanu Consulting")  | [LinkedIn](https://www.linkedin.com/in/dasatanu10 "LinkedIn Page") | [email](mailto:atanu10.yt@gmail.com "Send mail")
