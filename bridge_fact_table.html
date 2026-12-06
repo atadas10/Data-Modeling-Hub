@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive quick bite on fact table grain using health insurance claims, payments and allocations.">
+<title>Fact Table Grain | Health Insurance Quick Bite</title>
+<style>
+:root{--ink:#172033;--muted:#64748b;--line:#dce3ed;--bg:#f5f7fb;--panel:#fff;--blue:#2457c5;--blue2:#eaf0ff;--teal:#087f75;--tealbg:#e6f6f3;--amber:#9a5b08;--amberbg:#fff4dc;--red:#a33333;--redbg:#fff0ef;--shadow:0 12px 32px rgba(25,43,75,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#14284b,#2457c5);color:white;padding:52px 22px 44px}.wrap{max-width:1080px;margin:auto;padding:0 20px}
+.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:12px;font-weight:750;opacity:.8}h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin:12px 0 14px;max-width:820px}header p{max-width:780px;color:#e2eaff;font-size:18px;margin:0}
+main{padding:28px 0 70px}.section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;margin:20px 0;box-shadow:var(--shadow)}h2{font-size:23px;margin:0 0 8px}h3{font-size:17px;margin:0 0 8px}.lead{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{border:1px solid var(--line);border-radius:13px;padding:17px;background:#fff}.card p{margin:5px 0;color:var(--muted);font-size:14px}
+.pill{display:inline-block;border-radius:99px;padding:4px 9px;font-size:12px;font-weight:700;background:var(--blue2);color:var(--blue)}.pill.good{background:var(--tealbg);color:var(--teal)}.pill.warn{background:var(--amberbg);color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:#f8faff}.num{text-align:right;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}
+.note{border-radius:12px;padding:14px 16px;margin:14px 0;font-size:14px}.note.info{background:var(--blue2);color:#203f83}.note.success{background:var(--tealbg);color:#075e57}.note.warning{background:var(--amberbg);color:#754505}.note.danger{background:var(--redbg);color:#8e2929}
+.model{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;margin-top:14px}.entity{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfcff;font-size:13px}.entity strong{display:block;font-size:15px;margin-bottom:8px;color:var(--blue)}.entity.fact{background:#f0fbf9;border-color:#b8e4dc}.entity.fact strong{color:var(--teal)}.arrow{text-align:center;color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 13px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.report{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-top:14px}.reporthead{background:#f8faff;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:750}.reportbody{padding:16px}.metricrow{display:flex;gap:12px;flex-wrap:wrap}.metric{background:#f5f7fb;border-radius:10px;padding:12px 15px;min-width:145px}.metric b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.metric span{font-size:12px;color:var(--muted)}
+.code{background:#111827;color:#e5edf8;border-radius:12px;padding:16px;overflow:auto;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre}footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 25px}
+@media(max-width:760px){.grid,.three{grid-template-columns:1fr}.model{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.section{padding:19px}.wrap{padding:0 14px}table{font-size:13px}th,td{padding:8px}}
+</style></head>
+<body>
+<header><div class="wrap"><div class="eyebrow">Data Modelling · Quick Bite</div>
+<h1>The Bridge Fact Table</h1>
+<p><strong>Bridging Business Complexity and Reporting Accuracy.</strong> One claim can receive multiple partial payments. One payment can cover multiple claims. The bridge fact table models this relationship at the right grain—without breaking your reports.</p></div></header>
+<main class="wrap">
+<section class="section"><h2>1. The business scenario</h2>
+<p class="lead">A health insurer processes claims and makes payment transactions. A payment may be allocated across several claims, and a claim may be settled through several payments.</p>
+<div class="grid">
+<div class="card"><span class="pill">Claims</span><h3 style="margin-top:9px">Two submitted claims</h3><table><thead><tr><th>Claim ID</th><th class="num">Claim amount</th></tr></thead><tbody><tr><td>CLM1001</td><td class="num">₹20,000</td></tr><tr><td>CLM1002</td><td class="num">₹30,000</td></tr><tr><th>Total</th><th class="num">₹50,000</th></tr></tbody></table></div>
+<div class="card"><span class="pill">Payments</span><h3 style="margin-top:9px">Three payment transactions</h3><table><thead><tr><th>Payment ID</th><th class="num">Payment amount</th></tr></thead><tbody><tr><td>PAY001</td><td class="num">₹25,000</td></tr><tr><td>PAY002</td><td class="num">₹15,000</td></tr><tr><td>PAY003</td><td class="num">₹10,000</td></tr><tr><th>Total</th><th class="num">₹50,000</th></tr></tbody></table></div></div>
+<h3 style="margin-top:22px">Payment allocation: the detail connecting the two</h3><p class="muted">Each row represents an amount from one payment allocated to one claim.</p>
+<table><thead><tr><th>Payment ID</th><th>Claim ID</th><th class="num">Allocated amount</th></tr></thead><tbody>
+<tr><td>PAY001</td><td>CLM1001</td><td class="num">₹15,000</td></tr><tr><td>PAY001</td><td>CLM1002</td><td class="num">₹10,000</td></tr><tr><td>PAY002</td><td>CLM1001</td><td class="num">₹5,000</td></tr><tr><td>PAY002</td><td>CLM1002</td><td class="num">₹10,000</td></tr><tr><td>PAY003</td><td>CLM1002</td><td class="num">₹10,000</td></tr><tr><th colspan="2">Total allocated</th><th class="num">₹50,000</th></tr></tbody></table>
+<div class="note success"><strong>Settlement result:</strong> CLM1001 received ₹20,000 across two payment allocations. CLM1002 received ₹30,000 across three payment allocations. Both claims are fully paid in this illustrative example.</div></section>
+
+<section class="section"><h2>2. The Bridge Fact Table: connect the business events</h2><p class="lead">The bridge is the centre of this model. It resolves the many-to-many relationship between claims and payments by recording one row per payment-to-claim allocation. Keep claim and payment transaction measures at their own grains.</p>
+<div class="model">
+<div class="entity"><strong>Fact_Claim</strong><b>Grain:</b> one row per claim<br><br>Claim amount<br>Approved amount<br>Claim status</div><div class="arrow">Claim ID<br>1 → many</div>
+<div class="entity fact"><strong>Fact_Payment_Allocation</strong><b>Grain:</b> one row per payment-to-claim allocation<br><br>Allocated amount<br>Allocation date<br>Allocation status</div><div class="arrow">Payment ID<br>many → 1</div>
+<div class="entity"><strong>Fact_Payment</strong><b>Grain:</b> one row per payment transaction<br><br>Payment amount<br>Payment date<br>Payment status</div></div>
+<div class="note success"><strong>Why the bridge matters:</strong> Fact_Payment_Allocation is the business relationship made measurable. Each row answers: “How much of this payment was allocated to this claim?” Because it stores an allocated amount, it is best described as a <strong>bridge fact table</strong> or <strong>allocation fact table</strong>—not a factless fact table.</div></section>
+
+<section class="section"><h2>3. What can go wrong in reporting?</h2><p class="lead">Select a report to see how joining facts at the wrong grain can inflate values. The examples use the five allocation rows above.</p>
+<div class="tabs" role="tablist" aria-label="Report examples"><button class="tab active" data-report="claim" role="tab" aria-selected="true">Claim amount report</button><button class="tab" data-report="payment" role="tab" aria-selected="false">Payment amount report</button><button class="tab" data-report="count" role="tab" aria-selected="false">Claim count report</button></div>
+<div class="report" aria-live="polite"><div class="reporthead" id="reportTitle">Report: Total claim amount</div><div class="reportbody">
+<div class="metricrow" id="metrics"><div class="metric"><b>₹50,000</b><span>Correct total</span></div><div class="metric"><b style="color:var(--red)">₹130,000</b><span>Incorrect total after join</span></div></div>
+<div id="reportExplanation" class="note danger"><strong>Why is it wrong?</strong> Claim amounts are repeated for every matching allocation row, so summing after the join inflates the result.</div><div id="reportTable"></div></div></div></section>
+
+<section class="section"><h2>4. The correct reporting approach</h2><div class="grid">
+<div class="card"><span class="pill good">Claim-level metrics</span><h3 style="margin-top:9px">Start from Fact_Claim</h3><p>Use one row per claim for claim count, submitted amount, approved amount and claim status. Do not sum claim measures after joining to allocation rows unless you deliberately control the grain.</p></div>
+<div class="card"><span class="pill good">Payment-level metrics</span><h3 style="margin-top:9px">Start from Fact_Payment</h3><p>Use one row per payment transaction for payment count and total payment amount. Do not sum payment amount after joining to multiple allocations.</p></div>
+<div class="card"><span class="pill good">Allocation-level metrics</span><h3 style="margin-top:9px">Start from Fact_Payment_Allocation</h3><p>Use allocated amount to report paid amount by claim, payment or other allocation dimensions. Aggregate allocated amount at this grain.</p></div>
+<div class="card"><span class="pill warn">Outstanding balance</span><h3 style="margin-top:9px">Reconcile compatible measures</h3><p>For example, claim outstanding = claim amount (or agreed payable basis) minus allocated/settled amount, with reversals, adjustments and payment statuses handled by business rules.</p></div></div>
+<div class="note warning"><strong>Important:</strong> Payment amount and allocated amount are not interchangeable. A payment may be partially allocated, unallocated, reversed or rejected. Define the business rules and reconcile payment totals to allocation totals.</div></section>
+
+<section class="section"><h2>5. A simple SQL illustration</h2><p class="lead">Calculate paid amount per claim from the allocation fact. This avoids summing claim amount across duplicated allocation rows.</p>
+<div class="code">SELECT
+    c.claim_id,
+    c.claim_amount,
+    COALESCE(a.total_allocated, 0) AS total_paid,
+    c.claim_amount - COALESCE(a.total_allocated, 0) AS outstanding
+FROM fact_claim c
+LEFT JOIN (
+    SELECT
+        claim_id,
+        SUM(allocated_amount) AS total_allocated
+    FROM fact_payment_allocation
+    WHERE allocation_status = 'ALLOCATED'
+    GROUP BY claim_id
+) a
+    ON a.claim_id = c.claim_id;</div>
+<div class="note info"><strong>Production consideration:</strong> The example is simplified. Define whether “paid” means allocated, released, cleared or settled; account for voids, reversals, recoveries, adjustments, currency and effective dates.</div></section>
+
+<section class="section"><h2>6. Grain validation checklist</h2><div class="grid">
+<div class="card"><h3>Before modelling</h3><p>☐ State what one row represents.</p><p>☐ Identify the business event.</p><p>☐ Confirm whether partial payments and split allocations exist.</p></div>
+<div class="card"><h3>Before publishing reports</h3><p>☐ Reconcile claim totals to the claim source.</p><p>☐ Reconcile payment totals to the payment source.</p><p>☐ Reconcile allocated amounts to allocation records.</p><p>☐ Test joins for row multiplication.</p></div></div>
+<div class="note success"><strong>Takeaway:</strong> Grain is not just a database design detail. It determines whether a report shows the right number—and whether the business can trust it.</div></section>
+<footer>Interactive learning example · The Bridge Fact Table — Health Insurance Claims &amp; Payments</footer>
+</main>
+<script>
+const reports={
+claim:{title:"Report: Total claim amount",correct:"₹50,000",wrong:"₹130,000",labels:["Correct total","Incorrect total after join"],explanation:"<strong>Why is it wrong?</strong> CLM1001 appears in two allocation rows, so its ₹20,000 claim amount is counted twice. CLM1002 appears in three rows, so its ₹30,000 claim amount is counted three times.",headers:["Claim ID","True claim amount","Allocation rows","Wrong joined sum"],rows:[["CLM1001","₹20,000","2","₹40,000"],["CLM1002","₹30,000","3","₹90,000"],["Total","₹50,000","5","₹130,000"]]},
+payment:{title:"Report: Total payment amount",correct:"₹50,000",wrong:"₹90,000",labels:["Correct total","Incorrect total after join"],explanation:"<strong>Why is it wrong?</strong> PAY001's ₹25,000 is repeated across two allocation rows. PAY002's ₹15,000 is also repeated twice. Summing payment amount after the join produces ₹90,000 instead of ₹50,000.",headers:["Payment ID","True payment amount","Allocation rows","Wrong joined sum"],rows:[["PAY001","₹25,000","2","₹50,000"],["PAY002","₹15,000","2","₹30,000"],["PAY003","₹10,000","1","₹10,000"],["Total","₹50,000","5","₹90,000"]]},
+count:{title:"Report: Number of claims",correct:"2",wrong:"5",labels:["Distinct claims","Joined row count"],explanation:"<strong>Why is it wrong?</strong> Counting rows after joining claims to allocations counts each claim once per allocation. The result is five joined rows, not two distinct claims. Use a claim-level count or COUNT(DISTINCT claim_id) when appropriate.",headers:["Claim ID","Actual claim count","Allocation rows","Naive joined count"],rows:[["CLM1001","1","2","2"],["CLM1002","1","3","3"],["Total","2 claims","5","5 rows"]]}}
+function renderReport(key){const r=reports[key];document.getElementById("reportTitle").textContent=r.title;
+document.getElementById("metrics").innerHTML=`<div class="metric"><b>${r.correct}</b><span>${r.labels[0]}</span></div><div class="metric"><b style="color:var(--red)">${r.wrong}</b><span>${r.labels[1]}</span></div>`;
+document.getElementById("reportExplanation").innerHTML=r.explanation;let out="<table><thead><tr>"+r.headers.map(x=>`<th>${x}</th>`).join("")+"</tr></thead><tbody>";
+r.rows.forEach((row,i)=>{out+="<tr>"+row.map((v,j)=>`<td ${j?"class='num'":""}>${i===r.rows.length-1?"<strong>"+v+"</strong>":v}</td>`).join("")+"</tr>"});out+="</tbody></table>";document.getElementById("reportTable").innerHTML=out;
+document.querySelectorAll(".tab").forEach(b=>{let on=b.dataset.report===key;b.classList.toggle("active",on);b.setAttribute("aria-selected",on?"true":"false")})}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>renderReport(b.dataset.report)));renderReport("claim");
+</script></body></html>

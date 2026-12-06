@@ -2,6 +2,7 @@
 
 ## Quick Bytes
 - [Handling NULLs in Data Models](quick-bytes/handling-nulls/)
+- [Bridge Fact Tables](quick-bytes/bridge-fact-table/)
 
 ## Introduction
 - [Introduction to Data Modeling](introduction.md)
