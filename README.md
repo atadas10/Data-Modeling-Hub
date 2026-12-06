@@ -55,6 +55,15 @@ title: Data Modeling Hub
     </div>
     <div class="dmh-drawer-card"><strong>The key insight</strong><span>Keep the fact foreign key valid, then classify the missing dimension value by agreed business rules.</span></div>
     <a class="button" href="{{ '/quick-bytes/handling-nulls/' | relative_url }}">Open the full quick byte <span aria-hidden="true">→</span></a>
+    <h2>Bridge Fact Tables</h2>
+    <p>Model split payments and split claims at the allocation grain, then preserve claim and payment totals at their own grains.</p>
+    <div class="labels" aria-label="Bridge fact concepts">
+      <span class="label unknown">One allocation</span>
+      <span class="label provided">One claim</span>
+      <span class="label applicable">One payment</span>
+    </div>
+    <div class="dmh-drawer-card"><strong>The key insight</strong><span>Aggregate bridge measures before joining them back to claims or payments, or reporting totals will multiply.</span></div>
+    <a class="button" href="{{ '/quick-bytes/bridge-fact-table/' | relative_url }}">Open the bridge fact quick byte <span aria-hidden="true">→</span></a>
   </div>
 </aside>
 
